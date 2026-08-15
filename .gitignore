@@ -1,0 +1,5 @@
+sessions/
+*.tmp
+.env
+node_modules/
+.DS_Store

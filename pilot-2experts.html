@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 影子评审圆桌 · 2 专家小样</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --surface:#ffffff; --border:#e3e6ea; --text:#1a1d23;
+    --muted:#6b7280; --accent:#2f5d8c; --accent-soft:#eaf1f8;
+    --green:#2e7d32; --amber:#b26a00; --red:#b3261e;
+    --t3:#2f5d8c; --d1:#0f766e; --pmo:#5b21b6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:32px 20px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px}
+  h1{font-size:22px;font-weight:700}
+  .tag{font-size:12px;color:var(--muted)}
+  .stage{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+  .table{display:flex;justify-content:space-around;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .seat{flex:1 1 220px;min-width:200px;border:1px solid var(--border);border-radius:12px;padding:14px;background:linear-gradient(180deg,#fff,#fafbfc)}
+  .seat.pmo{flex:1 1 340px;border-color:var(--pmo);background:linear-gradient(180deg,#faf8ff,#f5f3fa)}
+  .seat h3{font-size:14px;margin-bottom:2px}
+  .seat .role{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .status{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  .status.think{background:var(--amber)} .status.speak{background:var(--green)} .status.voted{background:var(--accent)}
+  .verdict{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-top:6px}
+  .verdict.conditional{background:#fff4e0;color:var(--amber)}
+  .verdict.support{background:#e6f4e6;color:var(--green)}
+  .verdict.reject{background:#fde8e6;color:var(--red)}
+  .bubble{background:var(--accent-soft);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px}
+  .bubble.d1{background:#e6f5f3}
+  .bubble.pmo{background:#f1eefc;border-left:3px solid var(--pmo)}
+  .bubble b{display:block;font-size:12px;margin-bottom:4px}
+  .rounds{display:flex;gap:8px;margin-bottom:14px}
+  .rounds button{flex:1;padding:10px;border:1px solid var(--border);background:var(--surface);border-radius:10px;cursor:pointer;font-size:13px}
+  .rounds button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card h4{font-size:13px;margin-bottom:10px;color:var(--accent)}
+  .score-table{width:100%;border-collapse:collapse;font-size:12px}
+  .score-table th,.score-table td{border:1px solid var(--border);padding:6px 8px;text-align:left}
+  .score-table th{background:#fafbfc}
+  .score{font-weight:700}
+  .score.low{color:var(--red)} .score.mid{color:var(--amber)} .score.high{color:var(--green)}
+  ul{list-style:none}
+  li{padding:4px 0 4px 14px;position:relative;font-size:13px}
+  li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .one-pager{background:#fffdf5;border:1px solid #eadfc4;border-radius:12px;padding:16px;font-size:13px}
+  .one-pager h4{color:#7a5c00;margin-bottom:8px}
+  .dispute{border:1px solid #f0d9d9;background:#fffafa;border-radius:10px;padding:12px;margin:10px 0}
+  .dispute h5{color:var(--red);font-size:13px;margin-bottom:6px}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  .disclaimer{font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AI 影子评审圆桌 · 2 专家小样</h1>
+      <div class="tag">三一无人挖掘机数据采集体系 · CDCP/PDCP 影子评审 · pilot v0.1</div>
+    </div>
+    <div class="tag">AI 影子投票，仅用于准备真人评审会，不构成决策</div>
+  </header>
+
+  <div class="stage">
+    <div class="table">
+      <div class="seat pmo">
+        <h3>PMO 主持人</h3>
+        <div class="role">不投票 · 整合分歧 · 出投决会一页纸</div>
+        <div class="bubble pmo"><b>R0 材料分发</b>项目材料包已发给 2 位专家：一句话定位、关键数字、4 个 P0、3 个 Go 条件、4 个推翻条件、本次评审请求。</div>
+      </div>
+      <div class="seat">
+        <h3><span class="status voted"></span>T3 · 具身模型专家</h3>
+        <div class="role">VLA / WM / 数据配方 / 迁移 / 算力预算</div>
+        <span class="verdict conditional">影子投票：附条件通过</span>
+      </div>
+      <div class="seat">
+        <h3><span class="status voted"></span>D1 · 数据闭环专家</h3>
+        <div class="role">数据源 / 成本 / 权益 / 回流 / 占比假设</div>
+        <span class="verdict conditional">影子投票：附条件通过</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="rounds">
+    <button class="active" onclick="show(1,this)">R1 独立评估</button>
+    <button onclick="show(2,this)">R2 质询</button>
+    <button onclick="show(3,this)">R3 影子投票</button>
+    <button onclick="show(4,this)">R4 PMO 整合</button>
+  </div>
+
+  <div id="r1" class="panel active">
+    <div class="grid2">
+      <div class="card">
+        <h4>T3 具身模型专家 · 独立评估</h4>
+        <table class="score-table">
+          <tr><th>评分项</th><th>分</th><th>理由</th></tr>
+          <tr><td>模型选型</td><td class="score low">0</td><td>未指定 VLA/分层/WM 路线，不知为谁采、采什么</td></tr>
+          <tr><td>数据配方</td><td class="score low">1</td><td>只列合成+真机+回流三类，缺比例与语料配方</td></tr>
+          <tr><td>迁移路径</td><td class="score low">0</td><td>未提预训练→微调→跨本体迁移（ExT/KITE）</td></tr>
+          <tr><td>车端算力预算</td><td class="score low">0</td><td>边缘计算与回传无法闭合</td></tr>
+          <tr><td>Sim2Real 缓解</td><td class="score low">1</td><td>模型侧缓解（域随机化等）未定义</td></tr>
+          <tr><td>长尾兜底</td><td class="score low">0</td><td>无 HOST 视频示教等长尾路线</td></tr>
+        </table>
+        <div class="bubble"><b>支持点</b>
+          <ul>
+            <li>质量门禁 ≥90% 入库是模型可用性底线，方向正确</li>
+            <li>仿真+真机+回流三类管道是数据闭环雏形</li>
+            <li>三条件复核机制给占比假设设了退出点，纪律好</li>
+          </ul>
+        </div>
+        <div class="bubble"><b>核心质疑</b>
+          <ul>
+            <li>材料未绑定模型路线，传感器/帧率/格式可能训不了目标 VLA/WM，返工风险高</li>
+            <li>仿真数据无物理保真度验收，合成数据可能按条数入库，污染训练集</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h4>D1 数据闭环专家 · 独立评估</h4>
+        <table class="score-table">
+          <tr><th>评分项</th><th>分</th><th>理由</th></tr>
+          <tr><td>数据源路径</td><td class="score mid">2</td><td>三路径已命名，但台数/频次/回流量未量化</td></tr>
+          <tr><td>成本归属</td><td class="score low">1</td><td>总额有，传感器硬件由谁承担未定</td></tr>
+          <tr><td>权益协议</td><td class="score low">0</td><td>无权益协议或评审记录，数据归属待验证</td></tr>
+          <tr><td>采集载体</td><td class="score low">0</td><td>未提采集车或替代载体计划</td></tr>
+          <tr><td>占比假设</td><td class="score mid">2</td><td>有 &lt;5% 推翻线作证伪，但占比口径未定义</td></tr>
+        </table>
+        <div class="bubble"><b>支持点</b>
+          <ul>
+            <li>合规包与采集套件可解耦，合规包先行风险可控</li>
+            <li>10-15% 假设配 &lt;5% 推翻线，证伪预案思路正确</li>
+            <li>300-500 万预算边界 + 质量门禁 P0 方向正确</li>
+          </ul>
+        </div>
+        <div class="bubble"><b>核心质疑</b>
+          <ul>
+            <li>权益协议未过评审就推双线，真机数据会变成归属不清的资产</li>
+            <li>采集载体计划空白，硬件线建立在「内部 2 项目接入」这一未验证前提上</li>
+            <li>≥90% 入库未定义入库口径（原始/清洗/标注后），无法考核成本</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="r2" class="panel">
+    <div class="dispute">
+      <h5>分歧 1 · D1 质询 T3</h5>
+      <div class="bubble d1"><b>D1 → T3</b>占比假设 10-15% 的验证需要模型侧给出任务级数据需求规模，否则占比无法验证。</div>
+      <div class="bubble"><b>T3 → D1</b>同意。我的条件里已要求立项前补模型-数据对齐验证（建议划出 30-50 万做路线假设 + 数据配方小样本试验），占比口径可以据此定。</div>
+    </div>
+    <div class="dispute">
+      <h5>分歧 2 · T3 质询 D1（经 PMO 转述）</h5>
+      <div class="bubble"><b>T3 → D1</b>模型路线未定前不得采购采集硬件（相机/雷达/边缘计算），否则传感器方案可能训不了目标模型。</div>
+      <div class="bubble d1"><b>D1 → T3</b>同意硬件线不批量装机。但我加一条：权益协议过评审前，真机数据不得进入回流管道——样机验证可以先行，批量采集必须冻结。</div>
+    </div>
+    <p class="note">PMO 判定：两条分歧不冲突，指向同一个动作——硬件线冻结到 PDCP 前复核；T3 补模型路线假设，D1 补权益协议与载体计划。进入 R3 投票。</p>
+  </div>
+
+  <div id="r3" class="panel">
+    <div class="grid2">
+      <div class="card">
+        <h4>T3 · 附条件通过</h4>
+        <ul>
+          <li>立项前补模型路线假设：目标 VLA/分层/WM 及数据格式、传感器、频率、边缘算力预算</li>
+          <li>PDCP 前验证数据占比 10-15% 与内部 2 项目接入，不达标则砍硬件只做合规包</li>
+          <li>数据配方补真机/仿真/互联网语料比例及分阶段调整机制</li>
+          <li>仿真管道设物理保真度与覆盖率门禁，与 T5 联合验收</li>
+        </ul>
+        <div class="bubble"><b>红线</b>
+          <ul>
+            <li>模型路线未定前不得采购采集硬件</li>
+            <li>数据占比 &lt;5% 或内部项目不愿接入，硬件线必须停止</li>
+            <li>合成数据无保真度门禁不得入库</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h4>D1 · 附条件通过</h4>
+        <ul>
+          <li>PDCP 前补齐数据就绪三条件：源路径量化、成本归属、权益协议过评审</li>
+          <li>权益协议过评审前，采集套件仅做样机验证，不批量装机</li>
+          <li>立项书固化数据占比口径与统计方法，明确分子分母</li>
+        </ul>
+        <div class="bubble"><b>红线</b>
+          <ul>
+            <li>权益协议未过评审，禁止启动真机数据回流</li>
+            <li>数据占比 &lt;5% 或内部 2 项目未按期接入，触发推翻</li>
+            <li>权益协议签署前，真机数据不得进入回流管道与仿真合成</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="note">影子投票：2 票附条件通过，0 票无条件下支持，0 票反对。两票的条件清单高度重叠，合并后进入投决会一页纸。</p>
+  </div>
+
+  <div id="r4" class="panel">
+    <div class="one-pager">
+      <h4>PMO 整合 · 投决会一页纸（套用作业三请示页模板）</h4>
+      <p><b>请示标题：</b>同意「三一无人挖掘机数据采集体系」附条件通过 CDCP，首期预算按 300-500 万区间冻结至 PDCP 前复核。</p>
+      <p><b>背景：</b>矿区无人化 2030 年 301-396 亿元，数据体系 SAM ~36 亿元；希迪在矿卡数据侧已验证，挖机数据窗口 2-3 年。</p>
+      <p><b>影子评审结论：</b>合规包与采集套件可解耦，双线推进但硬件线设双重冻结——权益协议未过评审 + 模型路线未定，两项清空后才允许批量装机。</p>
+      <p><b>复核条件（PDCP 前）：</b></p>
+      <ul>
+        <li>① 数据就绪三条件：源路径量化、成本归属、权益协议过评审（D1）</li>
+        <li>② 模型-数据对齐：目标模型路线 + 数据配方 + 边缘算力预算（T3）</li>
+        <li>③ 数据占比 10-15% 口径固化 + 内部 2 项目接入确认</li>
+      </ul>
+      <p><b>所需资源：</b>首期 300-500 万；建议其中 30-50 万先做模型-数据对齐验证。</p>
+      <p><b>资源到位后的承诺：</b>PDCP 前完成三项复核，下月汇报灯色由红转黄，立项窗口 ≤3 个月守住。</p>
+      <p><b>不批的风险：</b>合规包失去政策窗口先发，采集硬件可能因模型路线未定而错配，返工成本高于冻结成本。</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h4>脑暴新增 3 个选项（来自两专家条件重组）</h4>
+      <ul>
+        <li><b>选项 A：先合规包，后采集套件。</b>合规包先行验证政策付费，采集硬件只做样机，PDCP 前不批量。</li>
+        <li><b>选项 B：先模型-数据对齐验证，再定硬件。</b>30-50 万小样本试验锁定 VLA/分层路线与数据配方，再决定采集套件采购清单。</li>
+        <li><b>选项 C：采集套件转「采集车模式」。</b>不装机到客户设备，用 1-2 台内部采集车跑通回流管道，降低权益与载体风险。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="disclaimer">AI 影子投票，仅用于准备真人评审会，不构成决策。论证内容由专家 agent 从材料生成，分歧靶点预设。</div>
+</div>
+
+<script>
+function show(n, btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.rounds button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('r'+n).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 影子评审圆桌 · 三一数采立项评审</title>
+<style>
+  :root{
+    --bg:#2b2b2b; --panel:#3a3a3a; --panel2:#444; --text:#f5f0e6; --muted:#c9bfa8;
+    --accent:#f0b44c; --green:#7fc97f; --red:#e07b6c; --blue:#8fb8e0; --pmo:#c9a0dc;
+    --wood:#8a5a3b; --wood2:#a96f4a; --carpet:#4a6b4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+  header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#222;border-bottom:2px solid #555}
+  header h1{font-size:16px;letter-spacing:1px}
+  header .sub{font-size:12px;color:var(--muted)}
+  .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .controls button{background:var(--panel2);color:var(--text);border:1px solid #666;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+  .controls button.active{background:var(--accent);color:#222;border-color:var(--accent)}
+  .controls .speed{display:flex;gap:4px}
+  main{display:flex;height:calc(100vh - 60px)}
+  #room{flex:1.6;position:relative;background:radial-gradient(ellipse at 50% 45%, #5b8058 0%, #3e5f3e 55%, #2f4a30 100%);overflow:hidden}
+  #table{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:56%;height:34%;background:linear-gradient(180deg,var(--wood2),var(--wood));border:6px solid #5d3a20;border-radius:26px;box-shadow:0 14px 0 #4a2f18, 0 22px 30px rgba(0,0,0,.45)}
+  #table::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:10px;transform:translateY(-50%);background:rgba(255,255,255,.08);border-radius:5px}
+  .seat{position:absolute;width:86px;height:110px;transform:translate(-50%,-50%);cursor:pointer;transition:filter .2s}
+  .seat.dim{filter:brightness(.45) saturate(.4)}
+  .seat.speaking{filter:brightness(1.3) drop-shadow(0 0 12px var(--accent))}
+  .char{width:64px;height:64px;margin:0 auto;position:relative;border-radius:14px;border:3px solid rgba(0,0,0,.35)}
+  .char .face{position:absolute;left:14px;top:18px;width:8px;height:8px;background:#222;border-radius:2px;box-shadow:28px 0 0 #222}
+  .char .mouth{position:absolute;left:28px;top:38px;width:8px;height:4px;background:#222;border-radius:0 0 4px 4px}
+  .char.thinking .mouth{height:6px;border-radius:50%;background:#222}
+  .char.speaking .mouth{height:8px;background:#222;border-radius:4px}
+  .name{text-align:center;font-size:11px;margin-top:4px;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 4px;color:var(--text);white-space:nowrap}
+  .status-dot{position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;border:2px solid #222;background:#888}
+  .status-dot.thinking{background:var(--accent);animation:blink 1s infinite}
+  .status-dot.speaking{background:var(--green)}
+  .status-dot.voted{background:var(--blue)}
+  .vote-badge{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:10px;background:#f5e6c8;color:#5d3a20;padding:1px 6px;border-radius:8px;white-space:nowrap;display:none;border:1px solid #c9a86a}
+  .vote-badge.show{display:block}
+  #pmo-desk{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:150px;text-align:center;background:rgba(0,0,0,.5);border:2px solid var(--pmo);border-radius:12px;padding:6px}
+  #pmo-desk .char{margin:0 auto;background:var(--pmo)}
+  #log{flex:1;background:var(--panel);border-left:2px solid #555;display:flex;flex-direction:column;overflow:hidden}
+  #log h2{font-size:13px;padding:10px 14px;background:var(--panel2);border-bottom:1px solid #555}
+  #bubbles{flex:1;overflow-y:auto;padding:14px}
+  .bubble{max-width:90%;margin-bottom:12px;padding:9px 12px;border-radius:12px;background:#4a4a4a;border:1px solid #666;font-size:12.5px;animation:pop .18s ease-out}
+  .bubble .who{font-weight:700;font-size:11px;margin-bottom:3px;color:var(--accent)}
+  .bubble.pmo{background:#4a3d56;border-color:var(--pmo)}
+  .bubble .text{white-space:pre-wrap}
+  #console{position:fixed;left:0;right:0;bottom:0;height:118px;background:#222;border-top:2px solid #555;padding:10px 18px;display:flex;gap:16px;overflow:hidden;z-index:5}
+  #console .round{font-size:12px;color:var(--accent);white-space:nowrap}
+  #console .content{flex:1;font-size:12px;color:var(--text);overflow:auto}
+  #console .content b{color:var(--green)}
+  #detail{position:fixed;right:12px;top:70px;width:330px;max-height:70vh;overflow:auto;background:#333;border:1px solid #666;border-radius:12px;padding:14px;z-index:6;display:none}
+  #detail.show{display:block}
+  #detail h3{font-size:14px;margin-bottom:6px}
+  #detail table{width:100%;border-collapse:collapse;font-size:11px}
+  #detail td,#detail th{border:1px solid #555;padding:4px 6px;text-align:left}
+  #detail .close{float:right;background:#555;border:none;color:#fff;border-radius:4px;padding:2px 8px;cursor:pointer}
+  @keyframes blink{50%{opacity:.35}}
+  @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI 影子评审圆桌</h1>
+  <div class="sub">三一无人挖掘机数据采集体系 · CDCP/PDCP 影子评审 · 10 专家 + PMO</div>
+  <div class="controls">
+    <button id="btnPlay" onclick="togglePlay()">播放</button>
+    <button onclick="step()">下一步</button>
+    <div class="speed">
+      <button id="sp1" class="active" onclick="setSpeed(1)">1x</button>
+      <button id="sp2" onclick="setSpeed(2)">2x</button>
+      <button id="sp4" onclick="setSpeed(4)">4x</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="room">
+    <div id="table"></div>
+    <div id="pmo-desk"><div class="char" style="background:var(--pmo)"><div class="face"></div><div class="mouth"></div></div><div class="name">PMO 主持人</div></div>
+  </div>
+  <aside id="log">
+    <h2>会议实录</h2>
+    <div id="bubbles"></div>
+  </aside>
+</main>
+<div id="console">
+  <div class="round" id="roundLabel">R0 材料分发</div>
+  <div class="content" id="roundContent">AI 影子投票，仅用于准备真人评审会，不构成决策。</div>
+</div>
+<div id="detail"></div>
+<script>
+const DOSSIER_QUESTIONS = {
+  t3:"若PDCP前三条件只满足2/3，是降级只做合规包还是延期？",
+  d1:"300-500万中传感器前装成本由整机、客户还是数据项目承担？"
+};
+const EXPERTS = {
+  t1:{name:"线控/液压专家",color:"#c96a4b",role:"线控执行层 · 自研外购 · 台架验证"},
+  t2:{name:"算法工程专家",color:"#4b8cc9",role:"感知规划控制 · Sim2Real · 上车"},
+  t3:{name:"具身模型专家",color:"#7b5fc9",role:"模型从哪来 · 怎么训 · 能否上车"},
+  t4:{name:"硬件/域控专家",color:"#4b9c7f",role:"算力平台 · BOM · 联调 · 振动散热"},
+  t5:{name:"仿真/测试验证专家",color:"#c98a2b",role:"仿真环境 · 合成数据 · EVT · 三级递进"},
+  d1:{name:"数据闭环专家",color:"#2b8a8a",role:"数据源 · 成本 · 权益 · 回流"},
+  m1:{name:"市场/竞品专家",color:"#b05a7a",role:"政策窗口 · 竞品 · 付费验证"},
+  f1:{name:"财务/投资专家",color:"#5a8a3c",role:"战略价值 · 资源承诺 · 止损线"},
+  l1:{name:"法务/合规专家",color:"#6a6f8a",role:"条款映射 · 数据主权 · 认证"},
+  r1:{name:"风险/组织专家",color:"#8a5a6a",role:"路线复核 · 空壳化 · 资源抽走"}
+};
+const SEATS = [
+  {id:"t1",x:15,y:24},{id:"t2",x:31,y:13},{id:"t3",x:50,y:8},{id:"t4",x:69,y:13},{id:"t5",x:85,y:24},
+  {id:"m1",x:15,y:78},{id:"f1",x:31,y:89},{id:"l1",x:50,y:94},{id:"r1",x:69,y:89},{id:"d1",x:85,y:78}
+];
+const SEAT_ORDER = ["t1","t2","t3","t4","t5","d1","m1","f1","l1","r1"];
+
+const DATA = {
+"t1":{"mode":"review","agent":"t1","verdict":"conditional","scores":{"线控选型路线":{"score":1,"reason":"无自研/外购结论，仅隐含改造需求，待验证"},"外购件工况匹配":{"score":0,"reason":"无响应/扭矩/耐久参数与挖掘工况数据"},"自研技术风险":{"score":0,"reason":"未识别自研阀/控制器技术风险"},"原机安全影响":{"score":0,"reason":"未评估对原机安全系统影响"},"台架验证":{"score":0,"reason":"无单执行器台架验证结果"},"失效模式":{"score":0,"reason":"未列三级实测执行层失效模式"}},"top_points":["问题定位准：数据采集要碰车，碰车先碰线控，顺序正确","合规包不依赖深度线控改造，可先行交付","若采用外购成熟电液比例阀并联原厂先导油路，技术风险可控（估算）"],"objections":["首期300-500万未拆分执行层成本，线控改造可能击穿预算","外购件无挖掘冲击/油温/振动工况匹配数据，响应不达标则采集数据失真"],"challenges":[{"target":"PMO","point":"需提供原机液压先导系统图与安全等级基线","reason":"无整机基线，执行层安全影响无法评估"}],"conditions":["PDCP前给出线控选型结论：建议外购为主，自研仅限安装接口","PDCP前完成单执行器台架验证：阶跃响应、死区、滞环、全行程时间、耐久","PDCP前完成原机安全系统影响评估：先导锁、急停、故障降级"],"red_lines":["未完成安全评估与急停/先导锁保护前，禁止真车线控改造","自研阀/控制器无台架耐久数据不得装车"],"question_for_pmo":"首期300-500万中执行层改造与台架验证占多少？PDCP前能否锁定2台真车资源？"},
+"t2":{"mode":"review","agent":"t2","verdict":"conditional","scores":{"闭环仿真":{"score":2,"reason":"有合成+真机+回流，缺场景清单与通过标准"},"Sim2Real预估":{"score":1,"reason":"真机回流有雏形，缺gap量化与回炉触发条件"},"节奏解耦":{"score":2,"reason":"合成数据可支撑周级迭代，接口冻结未定义"},"上车接口":{"score":0,"reason":"采集套件与域控接口、部署包未定义"},"长尾策略":{"score":0,"reason":"长尾采集、标注与增强策略未提及"}},"top_points":["仿真数据管道含合成+真机+回流，是算法周级迭代的最小正确底座","数据质量门禁≥90%入库，抓准算法训练数据可用性前提","合规包先行可验证需求与回款，为采集套件争取接口冻结时间"],"objections":["v1无算法模块，感知-规划-控制闭环无承接主体，跑通标准无人定义","采集套件硬件先行、域控接口未定义，数据schema错配将导致返工"],"challenges":[{"target":"t5","point":"仿真管道缺合成/真机配比与场景覆盖率验收","reason":"无验收口径，闭环测试结论不可信"},{"target":"t3","point":"入库率≥90%非样本均衡或难度分层","reason":"门禁可能系统性滤掉长尾"}],"conditions":["采集套件先只做样机，域控接口与数据schema冻结后再投批量","PDCP前补齐仿真闭环通过标准：场景清单+指标+回炉触发阈值"],"red_lines":["域控接口与数据schema未冻结，不得启动采集套件硬件批量","不得用入库率≥90%替代算法性能验收"],"question_for_pmo":"PDCP前能否安排一次域控/算法供应商接口对齐，锁定采集套件数据schema？"},
+"t3":{"mode":"review","agent":"t3","verdict":"conditional","scores":{"模型路线":{"score":2,"reason":"材料未给模型路线选型，数据体系与路线脱钩"},"数据配方":{"score":1,"reason":"无真机/仿真/语料比例，仅质量门禁≥90%"},"训练迁移":{"score":2,"reason":"回流支持迭代，但训练与跨本体迁移未定义"},"车端预算":{"score":1,"reason":"车端采集/质检算力与延迟预算缺"},"Sim2Real":{"score":2,"reason":"回流有缓解意图，尘雾/振动/夜视域差未量化"},"长尾兜底":{"score":1,"reason":"长尾事件挖掘与人工兜底未写"}},"top_points":["仿真+真机+回流闭环是Sim2Real最小必要结构","质量门禁≥90%入库给基础设施可度量KPI","合规包与采集套件解耦，双线可独立推进与变现"],"objections":["模型路线未定即采硬件，恐采回大量不可训练数据空转","数据配方无比例，质量门禁只保入库不保对模型有用"],"challenges":[{"target":"t5","point":"合成数据入库前须过Sim2Real域差验收","reason":"否则合成数据污染配方比例"},{"target":"t2","point":"采集套件须做时间同步与事件触发采集","reason":"多源信号未对齐则数据无法用于训练"}],"conditions":["立项3个月内定模型主路线+备选","数据配方定稿：真机/仿真/语料比例及最小采集量","硬件采购前闭合车端算力/存储/带宽预算"],"red_lines":["禁止只做合规包而停掉真机数据闭环","无模型路线与数据配方不得启动采集硬件批量采购","安全关键长尾不允许纯学习模型兜底，须保留规则/远程接管"],"question_for_pmo":"若PDCP前三条件只满足2/3，是降级只做合规包还是延期？"},
+"t4":{"mode":"review","agent":"t4","verdict":"conditional","scores":{"算力平台":{"score":2,"reason":"未给算力型号与算子需求；估算Orin级端侧推理够用"},"物料锁定":{"score":1,"reason":"无物料选型与锁定清单；车规域控与激光雷达交期未锁"},"BOM初稿":{"score":1,"reason":"未附BOM初稿；传感器、域控、电源、线束覆盖度无法核验"},"样机固件结构":{"score":1,"reason":"未见样机、固件刷写与结构设计文件"},"域控联调":{"score":2,"reason":"联调台架、总线与CAN/以太网方案未描述"},"功耗散热振动":{"score":1,"reason":"无功耗、热设计、振动试验数据；挖掘工况粉尘振动严苛"}},"top_points":["双线并行合理：合规包先行回款，采集套件以硬件冻结为门槛","首期300-500万可覆盖2-3台样机与传感器（估算）","平台建议选车规级Orin或宽温工控机，先做功耗与热仿真"],"objections":["材料缺BOM、选型、热与振动数据，不建议先锁物料","挖掘机振动约5-10g（估算）与粉尘会打穿普通工控机"],"challenges":[{"target":"t1","point":"采集取电与信号不能侵入安全CAN","reason":"域控并线取信号可能干扰线控执行，T1需出隔离方案"},{"target":"t3","point":"模型算子、精度与帧率未冻结，硬件算力无法定型","reason":"请先给INT8算力、帧率与端侧部署指标"}],"conditions":["立项前补齐BOM初稿、选型依据、关键物料交期与备选料","PDCP前完成功耗热仿真与振动台架验证","域控取电加隔离与CAN网关，线控安全评审通过后才装车"],"red_lines":["无样机与联调数据不得锁批量物料","未经振动/防护/功耗验证不得装车","安全相关CAN总线不得直连采集域控"],"question_for_pmo":"若PDCP复核三条件未过，是否接受砍掉采集套件硬件、只保留合规包投入？"},
+"t5":{"mode":"review","agent":"t5","verdict":"conditional","scores":{"仿真环境":{"score":1,"reason":"仅一句仿真管道定位，无整机/传感器/地形方案细节"},"合成数据验收":{"score":0,"reason":"无合成数据数量与质量验收标准"},"仿真出口":{"score":1,"reason":"仅概念提及，无工况覆盖、误差阈值"},"EVT双循环":{"score":0,"reason":"材料未提EVT双循环"},"MIL清单":{"score":0,"reason":"无MIL清单及关闭标准"},"三级递进":{"score":0,"reason":"无三级递进验收设计及记录模板"},"吻合度验收":{"score":1,"reason":"真机回流方向有，但无对标指标与验收方法"}},"top_points":["仿真数据管道含合成+真机+回流，数据闭环雏形方向正确","数据质量门禁≥90%入库为合成数据提供统一量化闸口","三条件PDCP前复核机制，可把测试验证指标设为放行门槛"],"objections":["整机/传感器/地形建模方案完全缺失，合成数据物理有效性无从判断","仿真-实车吻合度无验收方法，回流数据质量无法把关"],"challenges":[{"target":"t3","point":"在仿真-实车吻合度验收通过前，勿将合成数据投入模型训练","reason":"低质合成数据会污染模型"},{"target":"pmo","point":"测试验证预算应单列，不应全部混在首期硬件预算里","reason":"否则仿真环境与实车对标无预算支撑"}],"conditions":["PDCP前补齐仿真环境方案：整机/传感器/地形建模及参数来源","PDCP前定义合成数据数量与质量验收标准及抽样比例","PDCP前建立仿真-实车吻合度验收方法"],"red_lines":["无MIL关闭标准不得启动实车测试验收","合成数据未经质量验收不得计入门禁入库","仿真数据未经吻合度验收不得进入模型训练"],"question_for_pmo":"测试验证（仿真环境+实车对标）预算是否单列，避免被硬件预算挤占？"},
+"d1":{"mode":"review","agent":"d1","verdict":"conditional","scores":{"源路径量化":{"score":2,"reason":"路径有框架但内部2项目未锁定，源端量化不足"},"成本归属":{"score":1,"reason":"总投入300-500万有数，但传感器买单方未说清"},"权益协议":{"score":0,"reason":"未见数据权益/回流授权协议及评审记录"},"采集载体":{"score":2,"reason":"采集套件已列P0，但未定点到货"},"占比假设":{"score":3,"reason":"有10-15%假设与<5%推翻线，验证口径未给"}},"top_points":["出厂即带定位把采集嵌入产品，载体路径清晰","数据质量门禁≥90%入库，闭环有可度量闸口","10-15%占比假设配<5%推翻线，有证伪意识"],"objections":["源路径未锁定：内部2项目仅Go条件，先建管道有落空风险","数据权益协议未见评审记录，出厂即带回流客户数据有合规风险"],"challenges":[{"target":"l1","point":"合规包先行可能回避而非解决数据回流授权","reason":"出厂即带采集涉及客户设备数据，法务须先评审"},{"target":"t5","point":"回流数据质量会污染数据门禁≥90%入库指标","reason":"闭环进垃圾数据，占比假设再准也无意义"}],"conditions":["立项前锁定内部2项目接入并书面确认源数据字段","PDCP前完成数据权益协议评审（含客户回流授权）","预算按传感器/管道/合规包拆分，明确传感器成本承担方"],"red_lines":["数据权益协议不通过不得前装采集套件","数据占比<5%即触发推翻条件","内部无项目接入则数据管道不得先建"],"question_for_pmo":"300-500万中传感器前装成本由整机、客户还是数据项目承担？"},
+"m1":{"mode":"review","agent":"m1","verdict":"conditional","scores":{"政策窗口":{"score":2,"reason":"政策方向成立但未列具体文号/时间表"},"竞品差异化":{"score":3,"reason":"希迪迁移威胁识别准，原生vs改造逻辑成立未实锤"},"付费验证":{"score":2,"reason":"内部接入可验，外部付费无验证"},"原生vs改造":{"score":3,"reason":"原生数据质量与合规自动化占优，存量机覆盖盲区未解"}},"top_points":["政策窗口真实且从煤矿扩向非煤，合规包有触发点","希迪威胁识别准，但其矿卡调度优势难直接复用到原生采集","Go条件③用数据占比验证付费意愿，是最小可行市场验证"],"objections":["301-396亿TAM与36亿SAM无来源，数据体系市场或高估","挖机政策合规需求弱于矿卡，合规包可能非刚需"],"challenges":[{"target":"f1","point":"Y3三情景缺客户数与客单价拆解","reason":"付费意愿未验证时收入测算易被乐观放大"}],"conditions":["立项前补政策文号与时间表，证明合规包是刚需","PDCP前完成≥2家外部付费访谈，取得1个LOI或试点意向","输出希迪/慧拓/易控数据平台竞品拆解"],"red_lines":["政策转向或窗口关闭触发即停","外部付费验证为零仍进PDCP，即红线否决","合规包刚需未证实前，禁止砍硬件只做合规包"],"question_for_pmo":"PDCP前复核三条件失败时，是整体止损还是保留合规包单线？"},
+"f1":{"mode":"review","agent":"f1","verdict":"conditional","scores":{"战略价值":{"score":3,"reason":"数据闭环+合规自动化卡位清晰，依赖数据占比假设"},"资源承诺":{"score":2,"reason":"仅首期300-500万区间，人/设备/外部数据源无明细"},"止损线":{"score":3,"reason":"4个推翻条件明确，但窗口关闭、质量事故无量化阈值"},"三情景依据":{"score":2,"reason":"三情景仅给Y3营收点，缺渗透率与付费转化推导"}},"top_points":["附条件通过优于砍硬件：只做合规包将失去数据闭环与后续变现入口","止损框架成立：4个推翻条件可观察、可复核","首期300-500万且PDCP前复核，单笔风险可控"],"objections":["首期只有钱区间，人员、设备、外部数据源无明细","Y3三情景缺转化推导，不能作投决依据"],"challenges":[{"target":"t3","point":"数据质量门禁≥90%未挂止损触发阈值","reason":"质量事故是最大风险却无量化和拨备"}],"conditions":["首期按300万下限启动，500万上限须PDCP复核后解锁","PDCP须补齐数据占比10-15%的内部/客户证据","数据质量门禁须挂量化止损（如连续X周入库<90%）"],"red_lines":["数据占比<5%立即停","内部2项目拒绝接入或无真实数据回流，停止采集套件扩投","首期超500万或PDCP条件复核失败，不得再解锁预算"],"question_for_pmo":"三条件复核不通过时，最大沉没成本是多少？"},
+"l1":{"mode":"review","agent":"l1","verdict":"conditional","scores":{"条款映射":{"score":2,"reason":"已指煤矿安全规程与验收主线，缺逐条映射与版本台账"},"数据主权":{"score":2,"reason":"未给矿方/承包商/三一/监管授权链"},"一键报告":{"score":2,"reason":"一键生成可行；复核签发需权限链与审计留痕"},"认证预研":{"score":1,"reason":"未见ISO17757/ISO19014、MA/防爆等预研"}},"top_points":["合规包切中智能化验收过程性证据刚需，方向可信","双线让采集套件为合规报告提供原始数据锚点","已设政策转向、数据占比<5%等推翻条件，有止损机制"],"objections":["缺政策条款清单、版本台账与映射责任矩阵，卖点暂不可信","数据主权只提脱敏授权，未界定四方权属与跨境路径"],"challenges":[{"target":"d1","point":"数据质量门禁≥90%口径须与验收指标对齐","reason":"否则合规报告不能作验收证据"}],"conditions":["PDCP前完成条款映射与版本台账","PDCP前完成四方授权链与脱敏方案","一键合规报告须有人工复核签发与审计日志"],"red_lines":["未完成数据分级与出境评估前，不得跨境传输矿区数据","未完成映射与认证预研前，不得对外宣传通过验收"],"question_for_pmo":"若先砍硬件只做合规包，真实数据源验证由谁提供？"},
+"r1":{"mode":"review","agent":"r1","verdict":"conditional","scores":{"推翻条件可证伪":{"score":3,"reason":"有4条，但政策转向、窗口关闭缺可测定义"},"内部接入承诺":{"score":1,"reason":"仅列Go/推翻条件，无签字承诺与预算绑定"},"空壳化对策":{"score":1,"reason":"识别为最大风险但无占用率/调用率等对策"},"资源抽走预案":{"score":0,"reason":"未涉及资源抽走或战略转向任何预案"}},"top_points":["推翻条件覆盖政策/资源/意愿/窗口四类，框架完整","首投300-500万且Y3三情景给出区间，试错成本可控","合规包可独立销售，具备单线退路"],"objections":["双线并推与3个月内立项叠加，交付能力证据不足","内部2项目接入无签字承诺，Go条件可被口头应付"],"challenges":[{"target":"t2","point":"采集套件与整机数据接口的责任边界未划清","reason":"数据质量事故归因时易与整机互相推诿"}],"conditions":["PDCP前将政策转向、窗口关闭改为可测指标","内部2项目须书面承诺接入，明确预算与owner","设定空壳化监测指标（数据调用率/复用项目数）并季度复核"],"red_lines":["PDCP前无2项目书面承诺，不得保留采集套件硬件线","数据占比<5%或内部拒绝接入，立即触发止损回收"],"question_for_pmo":"内部2项目接入承诺由谁在PDCP前签字，未兑现时由谁触发止损？"}
+};
+
+// ---------- build seats ----------
+const room = document.getElementById('room');
+const seatEls = {};
+SEATS.forEach(s => {
+  if(!s.id) return;
+  const d = document.createElement('div');
+  d.className = 'seat'; d.id = 'seat-'+s.id;
+  d.style.left = s.x+'%'; d.style.top = s.y+'%';
+  const ex = EXPERTS[s.id];
+  d.innerHTML = `<div class="char" style="background:${ex.color}"><span class="status-dot" id="dot-${s.id}"></span><div class="face"></div><div class="mouth" id="mouth-${s.id}"></div></div><div class="name">${ex.name}</div><div class="vote-badge" id="vote-${s.id}">附条件通过</div>`;
+  d.onclick = ()=>showDetail(s.id);
+  room.appendChild(d);
+  seatEls[s.id] = d;
+});
+
+// ---------- build message queue ----------
+const messages = [];
+const pm = (txt)=>({who:"PMO 主持人", cls:"pmo", text:txt});
+const exMsg = (id, txt)=>({who:EXPERTS[id].name, cls:"", text:txt, seat:id});
+
+messages.push({round:0, msg:pm("材料已分发：三一无人挖掘机数据采集体系。今日议程 R1 独立评估 → R2 质询 → R3 影子投票 → R4 投决会一页纸。")});
+
+SEAT_ORDER.forEach(id=>{
+  const e = DATA[id];
+  messages.push({round:1, msg:exMsg(id, "影子投票：附条件通过。" + (e.top_points[0]||""))});
+  messages.push({round:1, msg:exMsg(id, "核心质疑：" + (e.objections[0]||""))});
+});
+
+// R2 质询（PMO 选 3 个最大分歧，从 challenges 提取真实交锋）
+messages.push({round:2, msg:pm("质询焦点 1：硬件该不该现在动？T3、T2、T4 同时指向同一个风险——域控接口与数据 schema 未冻结，采集硬件先行会返工。")});
+messages.push({round:2, msg:exMsg("t2", "质询 T3/T4：采集套件硬件先行、域控接口未定义，数据 schema 错配将导致返工与沉没成本。")});
+messages.push({round:2, msg:exMsg("t4", "回应：同意。我要求 T3 先给 INT8 算力、帧率与端侧部署指标，T1 出安全 CAN 隔离方案，之后硬件才能定型。")});
+messages.push({round:2, msg:pm("质询焦点 2：合成数据能不能直接进训练？T5 和 T3 互不相让。")});
+messages.push({round:2, msg:exMsg("t5", "质询 T3：在仿真-实车吻合度验收通过前，勿将合成数据投入模型训练，低质合成数据会污染模型。")});
+messages.push({round:2, msg:exMsg("t3", "回应：同意一半。合成数据必须先过 Sim2Real 域差验收，但也不能因噎废食停掉真机闭环——禁止只做合规包而停掉真机数据闭环。")});
+messages.push({round:2, msg:pm("质询焦点 3：数据回流授权没解决，合规包是不是在回避问题？D1 直接挑战 L1。")});
+messages.push({round:2, msg:exMsg("d1", "质询 L1：合规包先行可能回避而非解决数据回流授权，出厂即带采集涉及客户设备数据，法务须先评审。")});
+messages.push({round:2, msg:exMsg("l1", "回应：接受。PDCP 前必须完成四方授权链与脱敏方案，位置地质数据按重要数据预分级；否则合规包不能对外宣传。")});
+
+// R3 影子投票
+messages.push({round:3, msg:pm("影子投票：10 票全部附条件通过，0 票无条件下支持，0 票反对。每票都带条件清单，进入整合。")});
+SEAT_ORDER.forEach(id=>{
+  const e = DATA[id];
+  messages.push({round:3, msg:exMsg(id, "条件：" + (e.conditions[0]||""))});
+});
+
+// R4 PMO 整合
+messages.push({round:4, msg:pm("整合结论：双线推进，但硬件线双重冻结——①域控接口与数据 schema 未冻结不批量；②数据权益协议未过评审不装车。合规包先行，首期按 300 万下限启动，500 万上限 PDCP 复核后解锁。")});
+messages.push({round:4, msg:pm("PDCP 前四项复核：①数据就绪三条件（源路径量化/成本归属/权益协议）②模型-数据对齐（模型路线+数据配方+算力预算）③数据占比 10-15% 口径固化+内部 2 项目书面接入 ④质量门禁挂量化止损（连续 X 周入库 <90% 停）。")});
+messages.push({round:4, msg:pm("脑暴新增 3 个选项：A 合规包单线先行，采集套件只做样机；B 模型-数据对齐验证先行，30-50 万小样本锁定路线；C 采集套件转内部采集车模式，降低权益与载体风险。")});
+
+// ---------- player ----------
+let idx = -1, playing = false, speed = 1, timer = null;
+const bubbles = document.getElementById('bubbles');
+const roundLabel = document.getElementById('roundLabel');
+const roundContent = document.getElementById('roundContent');
+const ROUND_NAMES = {0:"R0 材料分发",1:"R1 独立评估",2:"R2 质询",3:"R3 影子投票",4:"R4 PMO 整合"};
+
+function clearHighlights(){
+  document.querySelectorAll('.seat').forEach(s=>{s.classList.remove('speaking','dim');});
+  SEAT_ORDER.forEach(id=>{
+    const m=document.getElementById('mouth-'+id); if(m) m.className='mouth';
+    const d=document.getElementById('dot-'+id); if(d) d.className='status-dot';
+  });
+}
+function setRound(r){
+  roundLabel.textContent = ROUND_NAMES[r] || ('R'+r);
+  if(r===3){
+    SEAT_ORDER.forEach(id=>{const v=document.getElementById('vote-'+id); if(v) v.classList.add('show');});
+  }
+  if(r===4){
+    roundContent.innerHTML = "<b>分歧清单：</b>①硬件先行的接口冻结 ②合成数据进训练的验收顺序 ③数据回流授权的法务前置<br><b>影子投票：</b>10 票附条件通过，条件清单已并入 PDCP 复核项<br><b>投决会一页纸：</b>请示附条件通过 CDCP，首期 300 万下限启动，三条件 PDCP 前复核，不批风险 = 政策窗口丢失 + 硬件错配返工";
+  }
+}
+function showBubble(item, done){
+  const div = document.createElement('div');
+  div.className = 'bubble ' + item.msg.cls;
+  div.innerHTML = `<div class="who">${item.msg.who}</div><div class="text"></div>`;
+  bubbles.appendChild(div);
+  const textEl = div.querySelector('.text');
+  let i = 0; const full = item.msg.text;
+  function type(){
+    if(i < full.length){
+      textEl.textContent = full.slice(0, i+1);
+      i++;
+      timer = setTimeout(type, Math.max(12, 40 - speed*10));
+    } else { done(); }
+  }
+  type();
+  bubbles.scrollTop = bubbles.scrollHeight;
+}
+function highlightSeat(id){
+  clearHighlights();
+  if(!id) return;
+  const seat = seatEls[id]; if(seat) seat.classList.add('speaking');
+  const m = document.getElementById('mouth-'+id); if(m) m.className='mouth speaking';
+  const d = document.getElementById('dot-'+id); if(d) d.className='status-dot speaking';
+}
+function step(){
+  if(timer) return;
+  if(idx >= messages.length-1){ playing=false; document.getElementById('btnPlay').textContent='播放'; return; }
+  idx++;
+  const item = messages[idx];
+  setRound(item.round);
+  if(item.round===0) roundContent.textContent = "AI 影子投票，仅用于准备真人评审会，不构成决策。";
+  if(item.round===1) roundContent.textContent = "R1 独立评估：10 位专家基于材料包独立输出评分卡、支持点与核心质疑。点击任意专家查看完整评分。";
+  if(item.round===2) roundContent.textContent = "R2 质询：PMO 按 challenges 分组挑出 3 个最大分歧，只让分歧双方对话，说完冻结。";
+  highlightSeat(item.msg.seat || null);
+  showBubble(item, ()=>{
+    if(item.msg.seat){
+      const m=document.getElementById('mouth-'+item.msg.seat); if(m) m.className='mouth';
+      const d=document.getElementById('dot-'+item.msg.seat); if(d) d.className='status-dot voted';
+    }
+    if(playing) setTimeout(()=>step(), 350);
+  });
+}
+function togglePlay(){
+  playing = !playing;
+  document.getElementById('btnPlay').textContent = playing ? '暂停' : '播放';
+  if(playing) step();
+}
+function setSpeed(s){
+  speed = s;
+  ['sp1','sp2','sp4'].forEach((id,i)=>{document.getElementById(id).classList.toggle('active', i+1===s);});
+}
+function showDetail(id){
+  const e = DATA[id]; const ex = EXPERTS[id];
+  const d = document.getElementById('detail');
+  let rows = '';
+  Object.entries(e.scores).forEach(([k,v])=>{
+    const score = v.score;
+    const color = score>=3?'#7fc97f':score===2?'#f0b44c':'#e07b6c';
+    rows += `<tr><td>${k}</td><td style="color:${color}">${score}</td><td>${v.reason}</td></tr>`;
+  });
+  d.innerHTML = `<button class="close" onclick="this.parentNode.classList.remove('show')">×</button><h3>${ex.name}</h3><div style="font-size:11px;color:#c9bfa8;margin-bottom:6px">${ex.role}</div><table><tr><th>评分项</th><th>分</th><th>理由</th></tr>${rows}</table><div style="margin-top:8px"><b>条件：</b>${(e.conditions||[]).join('；')}</div><div style="margin-top:6px"><b>红线：</b>${(e.red_lines||[]).join('；')}</div><div style="margin-top:6px"><b>问 PMO：</b>${e.question_for_pmo||''}</div>`;
+  d.classList.add('show');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 影子评审圆桌 · 自由讨论</title>
+<style>
+  :root{
+    --bg:#26272b; --panel:#323338; --panel2:#3d3e44; --text:#f0ead8; --muted:#b8b09a;
+    --accent:#e8b54d; --green:#7fc97f; --red:#e07b6c; --blue:#8fb8e0; --pmo:#c9a0dc;
+    --wood:#8a5a3b; --wood2:#a96f4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:grid;grid-template-rows:56px 1fr 186px;overflow:hidden}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#202126;border-bottom:2px solid #555}
+  header h1{font-size:15px;letter-spacing:1px;white-space:nowrap}
+  #modeChip{font-size:11px;padding:3px 10px;border:1px solid #555;border-radius:20px;color:var(--muted);white-space:nowrap}
+  #modeChip.live{color:var(--green);border-color:var(--green)}
+  #modeChip.off{color:var(--red);border-color:var(--red)}
+  .inputbar{flex:1;display:flex;gap:8px;margin-left:10px}
+  .inputbar input{flex:1;background:#16171a;border:1px solid #555;border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none}
+  .inputbar input:focus{border-color:var(--accent)}
+  header button{background:var(--panel2);color:var(--text);border:1px solid #666;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;white-space:nowrap}
+  header button.primary{background:var(--accent);color:#222;border-color:var(--accent);font-weight:700}
+  header button:disabled{opacity:.4;cursor:not-allowed}
+  main{display:grid;grid-template-columns:1.5fr 1fr;min-height:0}
+  #stage{position:relative;background:radial-gradient(ellipse at 50% 48%, #5b8058 0%, #3e5f3e 55%, #2f4a30 100%);min-height:0}
+  #table{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:36%;height:24%;background:linear-gradient(180deg,var(--wood2),var(--wood));border:5px solid #5d3a20;border-radius:18px;box-shadow:0 10px 0 #4a2f18, 0 18px 26px rgba(0,0,0,.45)}
+  #pmo-desk{position:absolute;left:50%;top:5%;transform:translateX(-50%);width:110px;text-align:center;background:rgba(0,0,0,.55);border:2px solid var(--pmo);border-radius:10px;padding:4px;z-index:2;font-size:11px}
+  #module{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:40%;background:rgba(20,20,24,.92);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;z-index:8;display:none}
+  #module.show{display:block}
+  #module .phase{font-size:11px;color:var(--accent);font-weight:700}
+  #module .body{font-size:12px;margin-top:6px;max-height:90px;overflow:auto}
+  .seat{position:absolute;width:84px;height:104px;transform:translate(-50%,-50%);cursor:pointer;transition:filter .2s;z-index:3}
+  .seat.thinking{filter:brightness(1.1)}
+  .seat.speaking{filter:brightness(1.18)}
+  .seat .plate{width:58px;height:58px;margin:0 auto;background:#17181c;border:1px solid var(--c,#666);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:box-shadow .2s,border-color .2s;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+  .seat .plate .plate-id{font-size:14px;font-weight:800;letter-spacing:1px;color:var(--c,#ccc)}
+  .seat .plate .plate-label{font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:1px}
+  .seat.thinking .plate{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,181,77,.35),0 0 18px rgba(232,181,77,.28)}
+  .seat.speaking .plate{border-color:var(--c,#e8b54d);box-shadow:0 0 0 2px var(--c,#e8b54d),0 0 22px var(--c,#e8b54d);animation:breath 1.6s ease-in-out infinite}
+  .seat .name{text-align:center;font-size:10px;margin-top:4px;background:rgba(0,0,0,.55);border-radius:5px;padding:1px 3px;white-space:nowrap}
+  .seat .bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:230px;background:#f5e9d0;color:#333;border-radius:10px;padding:8px 10px;font-size:11.5px;box-shadow:0 4px 10px rgba(0,0,0,.35);display:none;z-index:5}
+  .seat .bubble .replytag{font-size:10px;color:#8a6d3b;margin-bottom:2px}
+  .seat .bubble.show{display:block;animation:pop .2s ease-out}
+  .seat .bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#f5e9d0}
+  .seat.side-l .bubble{left:calc(100% + 10px);right:auto;top:50%;bottom:auto;transform:translateY(-50%)}
+  .seat.side-r .bubble{left:auto;right:calc(100% + 10px);top:50%;bottom:auto;transform:translateY(-50%)}
+  .seat.side-l .bubble::after{top:50%;left:-12px;transform:translateY(-50%);border:6px solid transparent;border-right-color:#f5e9d0}
+  .seat.side-r .bubble::after{top:50%;left:auto;right:-12px;transform:translateY(-50%);border:6px solid transparent;border-left-color:#f5e9d0}
+  .seat.side-l .bubble.show,.seat.side-r .bubble.show{animation:popSide .2s ease-out}
+  @keyframes popSide{from{opacity:0}to{opacity:1}}
+  .seat.row-top .bubble{bottom:auto;top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+  .seat.row-top .bubble::after{top:auto;bottom:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:#f5e9d0}
+  .seat.row-top .bubble.show{animation:popDown .2s ease-out}
+  @keyframes popDown{from{transform:translateX(-50%) translateY(-6px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+  .vote-badge{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);font-size:10px;background:#f5e6c8;color:#5d3a20;padding:1px 6px;border-radius:8px;white-space:nowrap;display:none;border:1px solid #c9a86a}
+  .vote-badge.show{display:block}
+  @keyframes blink{50%{opacity:.35}}
+  @keyframes pop{from{transform:translateX(-50%) translateY(6px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+  @keyframes breath{50%{box-shadow:0 0 0 2px var(--c,#e8b54d),0 0 8px var(--c,#e8b54d)}}
+  #logpanel{background:#202126;border-left:2px solid #555;display:flex;flex-direction:column;min-height:0}
+  #logpanel h2{font-size:12px;padding:8px 14px;background:#2a2b30;border-bottom:1px solid #444}
+  #loglist{flex:1;overflow-y:auto;padding:10px 14px}
+  .logline{margin-bottom:8px;font-size:12px;line-height:1.5}
+  .logline .who{font-weight:700;color:var(--accent)}
+  .logline.pmo .who{color:var(--pmo)}
+  .logline.user .who{color:var(--blue)}
+  .logline .replyto{font-size:10px;color:var(--blue);margin-right:4px;white-space:nowrap}
+  .logdivider{margin:14px 0 8px;font-size:11px;color:var(--accent);border-bottom:1px solid #444;padding-bottom:4px;letter-spacing:1px}
+  #dashboard{background:#202126;border-top:2px solid #555;padding:10px 16px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+  #dashboard .row{display:flex;gap:14px;align-items:flex-start}
+  #dashboard .phase{font-size:11px;color:var(--accent);white-space:nowrap}
+  #dashSteps{display:flex;gap:6px}
+  #dashSteps span{font-size:10px;color:var(--muted);border:1px solid #444;padding:1px 8px;border-radius:6px;white-space:nowrap}
+  #dashSteps span.active{color:#222;background:var(--accent);border-color:var(--accent);font-weight:700}
+  #dashboard .content{flex:1;font-size:12px;overflow:auto;max-height:64px}
+  #dashboard .content b{color:var(--green)}
+  #summaryPanel{position:fixed;inset:0;background:rgba(10,10,12,.72);display:none;z-index:60;padding:24px}
+  #summaryPanel.show{display:flex;align-items:center;justify-content:center}
+  #summaryBox{width:min(980px,94vw);max-height:88vh;background:#202126;border:1px solid var(--accent);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+  #summaryHead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #444}
+  #summaryHead h3{font-size:14px;letter-spacing:1px;color:var(--accent)}
+  #summaryHead button{background:var(--panel2);color:var(--text);border:1px solid #666;padding:5px 12px;border-radius:8px;cursor:pointer;font-size:12px}
+  #summaryBody{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+  #summaryBody section{background:var(--panel);border:1px solid #444;border-radius:10px;padding:12px 14px}
+  #summaryBody section.overall{border-color:var(--accent)}
+  #summaryBody h4{font-size:13px;color:var(--accent);margin-bottom:8px}
+  #summaryBody h5{font-size:12px;color:var(--blue);margin:10px 0 4px}
+  #summaryBody .meta{color:var(--muted);font-size:11px}
+  #summaryBody ul{margin:4px 0 4px 18px}
+  #summaryBody li{font-size:12px;margin:2px 0}
+  #summaryBody .onepager{white-space:pre-wrap;background:#16171a;border:1px solid #444;border-radius:8px;padding:10px;font-size:12px;line-height:1.6}
+  #summaryBody .vote-line{font-size:12px;margin:3px 0}
+  #summaryBody .vote-line b{color:var(--green)}
+  #summaryBody details{margin-top:8px}
+  #summaryBody summary{font-size:12px;color:var(--blue);cursor:pointer}
+  #expertPanel{position:fixed;inset:0;background:rgba(10,10,12,.72);display:none;z-index:61;padding:24px}
+  #expertPanel.show{display:flex;align-items:center;justify-content:center}
+  #expertBox{width:min(560px,92vw);max-height:86vh;background:#202126;border:1px solid var(--accent);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+  #expertHead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #444}
+  #expertHead h3{font-size:14px;letter-spacing:1px;color:var(--accent)}
+  #expertHead button{background:var(--panel2);color:var(--text);border:1px solid #666;padding:5px 12px;border-radius:8px;cursor:pointer;font-size:12px}
+  #expertBody{overflow-y:auto;padding:16px}
+  #expertBody h4{font-size:14px;margin-bottom:6px}
+  #expertBody h5{font-size:12px;color:var(--blue);margin:10px 0 4px}
+  #expertBody ul{margin:4px 0 4px 18px}
+  #expertBody li{font-size:12px;margin:2px 0}
+  #expertBody .meta{color:var(--muted);font-size:11px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI 影子评审圆桌</h1>
+  <span id="modeChip">检测中…</span>
+  <div class="inputbar">
+    <input id="topicInput" placeholder="输入议题，例如：三一无人挖掘机数据采集体系该不该立项？" />
+    <button class="primary" id="btnStart" onclick="startDiscussion()">开始讨论</button>
+    <button id="btnStop" onclick="stopDiscussion()" style="display:none">结束讨论</button>
+    <button id="btnSummary" onclick="toggleSummary()" style="display:none">生成总结</button>
+    <button onclick="resetAll()">重置</button>
+  </div>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="table"></div>
+    <div id="pmo-desk">项目经理</div>
+    <div id="module"><div class="phase" id="modulePhase"></div><div class="body" id="moduleBody"></div></div>
+  </div>
+  <aside id="logpanel">
+    <h2>会议实录</h2>
+    <div id="loglist"></div>
+  </aside>
+</main>
+
+<div id="summaryPanel">
+  <div id="summaryBox">
+    <div id="summaryHead"><h3>本次会议总结</h3><button onclick="toggleSummary()">关闭</button></div>
+    <div id="summaryBody"></div>
+  </div>
+</div>
+
+<div id="expertPanel">
+  <div id="expertBox">
+    <div id="expertHead"><h3>专家档案</h3><button onclick="closeExpert()">关闭</button></div>
+    <div id="expertBody"></div>
+  </div>
+</div>
+
+<div id="dashboard">
+  <div class="row">
+    <div class="phase" id="dashPhase">待机</div>
+    <div class="steps" id="dashSteps"><span data-p="r1">R1 议题</span><span data-p="r2">R2 讨论</span><span data-p="sum">总结</span></div>
+  </div>
+  <div class="content" id="dashContent">输入议题，点「开始讨论」。AI 影子投票，仅用于准备真人评审会，不构成决策。</div>
+</div>
+
+<script>
+let EXPERTS = {
+  t1:{name:"线控/液压专家",color:"#c96a4b",domain:"线控执行层",concerns:["线控选型结论","外购件挖掘工况匹配","原机安全影响","台架验证"],redline:"未完成安全评估与急停/先导锁保护前，禁止真车线控改造"},
+  t2:{name:"算法工程专家",color:"#4b8cc9",domain:"算法工程落地",concerns:["闭环承接主体与跑通标准","Sim2Real gap与回炉","周级/月级节奏解耦","数据schema与域控接口对齐"],redline:"域控接口与数据 schema 未冻结，不得启动采集硬件批量"},
+  t3:{name:"具身模型专家",color:"#7b5fc9",domain:"模型从哪来/怎么训/能否上车",concerns:["模型路线依据","数据配方","训练与迁移路径","车端算力预算","Sim2Real风险","长尾兜底"],redline:"无模型路线与数据配方，不得启动采集硬件批量采购"},
+  t4:{name:"硬件/域控专家",color:"#4b9c7f",domain:"车载电子与域控",concerns:["算力平台选型","BOM与关键物料","域控联调","功耗散热振动"],redline:"未经振动/防护/功耗验证不得装车"},
+  t5:{name:"仿真/测试验证专家",color:"#c98a2b",domain:"仿真与测试验证",concerns:["仿真环境与合成数据验收","仿真出口量化指标","EVT/MIL/三级递进","仿真-实车吻合度"],redline:"合成数据未经质量验收不得计入门禁入库"},
+  d1:{name:"数据闭环专家",color:"#2b8a8a",domain:"数据源/成本/权益/回流",concerns:["数据源路径量化","传感器成本归属","数据权益协议","数据占比假设可证伪"],redline:"数据权益协议不通过不得前装采集套件"},
+  m1:{name:"市场/竞品专家",color:"#b05a7a",domain:"政策窗口/竞品/付费",concerns:["政策文号与时间表","竞品差异化","付费意愿验证","原生vs改造"],redline:"外部付费验证为零仍进 PDCP，即红线否决"},
+  f1:{name:"财务/投资专家",color:"#5a8a3c",domain:"投决会视角",concerns:["战略价值","资源承诺具体性","止损线可执行","三情景推导"],redline:"首期超 500 万或 PDCP 条件复核失败，不得再解锁预算"},
+  l1:{name:"法务/合规专家",color:"#6a6f8a",domain:"条款/数据主权/认证",concerns:["条款映射与版本台账","数据主权授权链","报告人工复核签发","认证预研"],redline:"未完成数据分级与出境评估前，不得跨境传输矿区数据"},
+  r1:{name:"风险/组织专家",color:"#8a5a6a",domain:"路线复核/空壳化/协同",concerns:["推翻条件可证伪","内部接入书面承诺","空壳化监测指标","资源抽走预案"],redline:"内部 2 项目无书面承诺，不得保留采集套件硬件线"}
+};
+const SEAT_ORDER = ["t1","t2","t3","t4","t5","d1","m1","f1","l1","r1"];
+const SEAT_POS = {
+  // 上4 / 下4 / 左右各1；项目经理在正上方，不遮挡
+  t1:{x:20,y:26}, t2:{x:40,y:26}, t3:{x:60,y:26}, t4:{x:80,y:26},
+  t5:{x:20,y:78}, d1:{x:40,y:78}, m1:{x:60,y:78}, f1:{x:80,y:78},
+  l1:{x:10,y:50}, r1:{x:90,y:50}
+};
+const SEAT_REGION = {
+  t1:'row-top', t2:'row-top', t3:'row-top', t4:'row-top',
+  t5:'row-bottom', d1:'row-bottom', m1:'row-bottom', f1:'row-bottom',
+  l1:'side-l', r1:'side-r'
+};
+
+const stage=document.getElementById('stage');
+let seatEls={};
+function buildSeats(){
+  stage.querySelectorAll('.seat').forEach(el=>el.remove());
+  seatEls={};
+  SEAT_ORDER.forEach(id=>{
+    const ex=EXPERTS[id];
+    const side=SEAT_REGION[id]||'row-bottom';
+    const d=document.createElement('div');
+    d.className='seat '+side; d.id='seat-'+id;
+    d.style.left=SEAT_POS[id].x+'%'; d.style.top=SEAT_POS[id].y+'%';
+    d.innerHTML=`<div class="plate" style="--c:${ex.color}"><span class="plate-id">${id.toUpperCase()}</span><span class="plate-label">${ex.name.slice(0,2)}</span></div><div class="name">${ex.name}</div><div class="bubble" id="bubble-${id}"></div><div class="vote-badge" id="vote-${id}"></div>`;
+    d.onclick=()=>openExpert(id);
+    stage.appendChild(d); seatEls[id]=d;
+  });
+}
+buildSeats();
+
+async function loadExpertConfig(){
+  try{
+    const r=await fetch('/experts.json',{cache:'no-store'});
+    if(!r.ok)return;
+    const arr=await r.json();
+    const map={};
+    arr.forEach(e=>{ map[e.id]={name:e.name,short:e.short,color:e.color,domain:e.identity,concerns:e.manage||[],redline:e.redline,identity:e.identity,manage:e.manage,notManage:e.notManage,scorecard:e.scorecard,tone:e.tone}; });
+    if(Object.keys(map).length){ EXPERTS=map; buildSeats(); }
+  }catch(e){ console.warn('experts.json 加载失败，使用内置配置'); }
+}
+loadExpertConfig();
+
+const loglist=document.getElementById('loglist');
+const btnStart=document.getElementById('btnStart');
+const btnStop=document.getElementById('btnStop');
+const btnSummary=document.getElementById('btnSummary');
+const topicInput=document.getElementById('topicInput');
+const moduleBox=document.getElementById('module');
+const modulePhase=document.getElementById('modulePhase');
+const moduleBody=document.getElementById('moduleBody');
+const dashPhase=document.getElementById('dashPhase');
+const dashSteps=document.getElementById('dashSteps');
+const dashContent=document.getElementById('dashContent');
+const modeChip=document.getElementById('modeChip');
+const summaryPanel=document.getElementById('summaryPanel');
+const summaryBody=document.getElementById('summaryBody');
+const expertPanel=document.getElementById('expertPanel');
+const expertBody=document.getElementById('expertBody');
+let running=false;
+let summarizing=false;
+let activeSSE=null;
+let activeSSECancel=null;
+let sessionInfo=null;
+let summaryHistory=[];
+let expertStats={}; // id -> {spoken, inPool, verdict}
+function resetExpertStats(){
+  expertStats={};
+  SEAT_ORDER.forEach(id=>{ expertStats[id]={spoken:0,inPool:false,verdict:null}; });
+}
+resetExpertStats();
+function markPool(ids){
+  SEAT_ORDER.forEach(id=>{ const st=expertStats[id]||{spoken:0,inPool:false,verdict:null}; st.inPool=(ids||[]).includes(id); expertStats[id]=st; });
+}
+function closeExpert(){ expertPanel.classList.remove('show'); }
+function openExpert(id){
+  const ex=EXPERTS[id]; if(!ex)return;
+  const st=expertStats[id]||{spoken:0,inPool:false,verdict:null};
+  const list=(label,items)=>(items&&items.length?`<h5>${label}</h5><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
+  expertBody.innerHTML=`<h4 style="color:${esc(ex.color||'#e8b54d')}">${esc(ex.name)}</h4>`+
+    `<p class="meta">${esc(ex.identity||ex.domain||'')}</p>`+
+    list('只管（发言边界）',ex.manage||ex.concerns)+
+    list('不管（别碰别人的领域）',ex.notManage)+
+    list('评分卡（判断对错的标准）',ex.scorecard)+
+    `<p class="meta"><b style="color:var(--red)">红线：</b>${esc(ex.redline||'未配置')}</p>`+
+    `<p class="meta"><b>口吻：</b>${esc(ex.tone||'未配置')}</p>`+
+    `<p class="meta"><b>本轮状态：</b>${st.inPool?'已被本轮征询':'本轮未征询'}｜发言 ${st.spoken} 次${st.verdict?('｜投票：'+verdictLabel(st.verdict)):''}</p>`;
+  expertPanel.classList.add('show');
+}
+let pendingSummaries=[];
+let sessionOverall=null;
+let logRoundNum=0;
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function makeLogLine(who,cls,target){
+  const div=document.createElement('div'); div.className='logline '+cls;
+  div.innerHTML=`<span class="who">${who}</span>${target?`<span class="replyto">↳ 回应 ${esc(target)}</span>`:''}：`;
+  loglist.appendChild(div);
+  return div;
+}
+function log(who,txt,cls,target){
+  const div=makeLogLine(who,cls,target);
+  const t=document.createElement('span'); t.className='txt';
+  div.appendChild(t);
+  let i=0; const timer=setInterval(()=>{ if(i>=txt.length){clearInterval(timer);return;} t.textContent=txt.slice(0,++i); loglist.scrollTop=loglist.scrollHeight; },12);
+}
+function appendLog(who,txt,cls,target){
+  const div=makeLogLine(who,cls,target);
+  const t=document.createElement('span'); t.className='txt';
+  t.textContent=txt; div.appendChild(t);
+  loglist.scrollTop=loglist.scrollHeight;
+}
+function logDivider(title){
+  const div=document.createElement('div'); div.className='logdivider'; div.textContent=title;
+  loglist.appendChild(div); loglist.scrollTop=loglist.scrollHeight;
+}
+function clearSeats(){
+  SEAT_ORDER.forEach(id=>{seatEls[id].classList.remove('speaking','thinking');});
+}
+function showModule(phase,body){
+  moduleBox.classList.add('show');
+  modulePhase.textContent=phase;
+  moduleBody.textContent=body;
+}
+function showDash(phase,html){
+  dashPhase.textContent=phase;
+  dashContent.innerHTML=html;
+}
+function updateSteps(phase){
+  const map={r1:'r1',r2:'r2',note:'r2',sum:'sum'};
+  const active=map[phase]||'';
+  [...dashSteps.children].forEach(el=>el.classList.toggle('active',el.dataset.p===active));
+}
+function setModeChip(live){
+  modeChip.textContent=live?'● Live 已连接':'● 离线仿真';
+  modeChip.className=live?'live':'off';
+}
+async function refreshModeChip(){
+  const live=await isLiveAvailable();
+  setModeChip(live);
+  return live;
+}
+async function expertSpeak(id,text,target){
+  clearSeats();
+  seatEls[id].classList.add('speaking');
+  const bubble=document.getElementById('bubble-'+id);
+  bubble.innerHTML=(target?`<div class="replytag">↳ 回应 ${esc(target)}</div>`:'');
+  const t=document.createElement('span'); t.textContent=text; bubble.appendChild(t);
+  bubble.classList.add('show');
+  log(EXPERTS[id].name,text,'',target);
+  await sleep(900+text.length*12);
+  bubble.classList.remove('show');
+  seatEls[id].classList.remove('speaking');
+}
+async function pmoSpeak(text){
+  clearSeats();
+  log('项目经理',text,'pmo');
+  await sleep(700+text.length*10);
+}
+
+async function isLiveAvailable(){
+  try{ const r=await fetch('/api/health',{cache:'no-store'}); if(!r.ok)return false; const d=await r.json(); return Boolean(d.live); }catch{ return false; }
+}
+
+function generateFakeResult(topic){
+  const transcript=[{phase:'r1',speaker:'项目经理',text:`议题：「${topic}」。请大家自由发言，相关就说话，不相关就沉默；有不同意见直接提，可以互相回答。`}];
+  let seed=0; for(let i=0;i<topic.length;i++) seed=(seed*31+topic.charCodeAt(i))>>>0;
+  const order=[...SEAT_ORDER].sort((a,b)=>{return ((seed+(a.charCodeAt(1)||0))%7)-((seed+(b.charCodeAt(1)||0))%7);}).slice(0,6);
+  for(const id of order){
+    const ex=EXPERTS[id]; const c=ex.concerns[(seed+id.length)%ex.concerns.length];
+    transcript.push({phase:'r2',speaker:ex.name,id,text:`从我的领域看，这个议题必须先回答：${c} 有没有证据。没有验证路径的话，后面都会塌。`});
+  }
+  transcript.push({phase:'r2',speaker:'项目经理',text:'本轮讨论收敛，进入影子投票。'});
+  const votes=SEAT_ORDER.map(id=>({id,name:EXPERTS[id].name,verdict:'conditional',conditions:[EXPERTS[id].concerns[0]],red_lines:[EXPERTS[id].redline],top_points:[],objections:[]}));
+  const pmo={disputes:['接口冻结','权益协议','量化止损'],vote_summary:'10 票附条件通过，共 10 票。条件见各专家投票。',one_pager:'建议双线推进、硬件冻结：接口未冻结不批量、权益未过审不装车、指标未量化不放行。',brainstorm:['合规包单线先行','模型-数据对齐验证先行','采集套件转内部采集车模式']};
+  return {topic,transcript,votes,pmo};
+}
+
+function verdictLabel(v){ return v==='conditional'?'附条件通过':v; }
+function voteLabel(v){
+  if(v && v.needs_review) return '条件缺失待复核';
+  return verdictLabel((v&&v.verdict)||'conditional');
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function verdictTally(votes){
+  const arr=(votes||[]);
+  const cond=arr.filter(v=>!v.needs_review&&(v.verdict||'conditional')==='conditional').length;
+  return `<b>${cond}</b> 票附条件通过，<b>${arr.filter(v=>!v.needs_review&&v.verdict==='support').length}</b> 票支持，<b>${arr.filter(v=>!v.needs_review&&v.verdict==='reject').length}</b> 票反对，<b>${arr.filter(v=>!v.needs_review&&v.verdict==='abstain').length}</b> 票弃权，<b>${arr.filter(v=>v.needs_review).length}</b> 票条件缺失待复核`;
+}
+function setStartLabel(){
+  btnStart.textContent=sessionInfo?'继续讨论':'开始讨论';
+  topicInput.placeholder=sessionInfo?'补充问题…':'输入议题，例如：三一无人挖掘机数据采集体系该不该立项？';
+}
+function roundTitle(question,topic){ return question===topic?'议题：'+question:'补充问题：'+question; }
+function syncSummaryState(summaries,pending,topic,overall){
+  summaryHistory=(summaries||[]).map(x=>({title:roundTitle(x.question,topic),votes:x.votes||[],pmo:x.pmo||{}}));
+  pendingSummaries=Array.isArray(pending)?pending.slice():[];
+  if(overall) sessionOverall=overall;
+  updateSummaryButton();
+}
+function updateSummaryButton(){
+  if(summarizing){ btnSummary.style.display='inline-block'; btnSummary.textContent='生成中…'; btnSummary.disabled=true; return; }
+  if(pendingSummaries.length>0){ btnSummary.style.display='inline-block'; btnSummary.textContent='生成总结'; btnSummary.disabled=false; }
+  else if(summaryHistory.length>0){ btnSummary.style.display='inline-block'; btnSummary.textContent='查看总结'; btnSummary.disabled=false; }
+  else { btnSummary.style.display='none'; }
+}
+function closeSummary(){ summaryPanel.classList.remove('show'); }
+function toggleSummary(){
+  if(summarizing)return;
+  if(pendingSummaries.length>0){ startSummaryStream(); return; }
+  if(!summaryHistory.length)return;
+  const open=!summaryPanel.classList.contains('show');
+  if(open) renderSummary();
+  summaryPanel.classList.toggle('show',open);
+  btnSummary.textContent=open?'收起总结':'查看总结';
+}
+function listHtml(label,items){
+  if(!items||!items.length)return '';
+  const flat=x=>{
+    if(typeof x==='string')return x;
+    if(x&&typeof x==='object'){
+      const p=x.point||x.topic||x.title||x.issue||x.question||'';
+      const r=x.reason||x.detail||x.against||x.for_||'';
+      return p&&r?p+'：'+r:(p||r||JSON.stringify(x));
+    }
+    return String(x==null?'':x);
+  };
+  return `<h5>${label}</h5><ul>${items.map(x=>`<li>${esc(flat(x))}</li>`).join('')}</ul>`;
+}
+function renderSummary(){
+  let html='';
+  if(sessionOverall){
+    const o=sessionOverall;
+    html+=`<section class="overall"><h4>终版总览 · 投决会终稿</h4>`+
+      `<p class="meta"><b style="color:var(--green)">最终结论：</b>${esc(o.final_conclusion||'')}</p>`+
+      listHtml('决策路径',o.decision_path)+
+      listHtml('合并复核条件',o.merged_conditions)+
+      listHtml('合并红线',o.merged_red_lines)+
+      listHtml('仍未关闭的问题',o.open_questions)+
+      listHtml('下一步建议',o.next_steps)+
+      `</section>`;
+  }
+  html+=summaryHistory.map((round,idx)=>{
+    const pmo=round.pmo||{};
+    const votes=(round.votes||[]).map(v=>{
+      const verdict=voteLabel(v);
+      return `<div class="vote-line"><b>${esc(v.name)}</b>：${esc(verdict)}`+
+        `｜条件：${esc((v.conditions||[]).join('；')||'无')}`+
+        `｜红线：${esc((v.red_lines||[]).join('；')||'无')}</div>`;
+    }).join('');
+    return `<section><h4>第 ${idx+1} 轮 · ${esc(round.title)}</h4>`+
+      `<div class="meta">${esc(pmo.vote_summary||'')}</div>`+
+      `<h5>票型</h5><div class="vote-line">${verdictTally(round.votes)}</div>`+
+      `<details><summary>各专家投票（展开）</summary><div>${votes}</div></details>`+
+      listHtml('最大分歧',pmo.disputes)+
+      `<h5>投决会一页纸</h5><div class="onepager">${esc(pmo.one_pager||'整合完成')}</div>`+
+      listHtml('脑暴选项',pmo.brainstorm)+
+      `</section>`;
+  }).join('');
+  summaryBody.innerHTML=html;
+  summaryBody.scrollTop=0;
+}
+
+function closeActiveSSE(){
+  if(activeSSECancel){ activeSSECancel(); activeSSECancel=null; }
+  if(activeSSE){ try{activeSSE.close();}catch{} activeSSE=null; }
+}
+
+async function stopDiscussion(){
+  if(!sessionInfo||!running)return;
+  btnStop.disabled=true; btnStop.textContent='结束中…';
+  log('主持人','已请求结束讨论，当前这轮说完即停。','user');
+  try{
+    await fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session:sessionInfo.id})});
+  }catch(e){
+    log('系统','结束请求失败：'+e.message+'，请直接点重置。','pmo');
+  }
+}
+
+function runLiveSSE(topic){
+  return new Promise((resolve,reject)=>{
+    const url='/api/stream?topic='+encodeURIComponent(topic)+(sessionInfo?'&session='+encodeURIComponent(sessionInfo.id):'');
+    const es=new EventSource(url);
+    activeSSE=es;
+    let settled=false;
+    const settle=err=>{
+      if(settled)return; settled=true;
+      if(activeSSE===es){ try{es.close();}catch{} activeSSE=null; }
+      activeSSECancel=null;
+      err?reject(err):resolve();
+    };
+    activeSSECancel=()=>settle(new Error('已重置'));
+    let round=0, speechCount=0;
+    let chain=Promise.resolve();
+    const enqueue=fn=>{ chain=chain.then(()=>{ if(running) return fn(); }); };
+
+    es.addEventListener('session',ev=>{
+      if(settled)return;
+      const s=JSON.parse(ev.data);
+      sessionInfo={id:s.id,topic:s.topic};
+      syncSummaryState(s.summaries,s.pendingSummaries,s.topic,s.overall);
+    });
+
+    es.addEventListener('phase',ev=>{
+      if(settled||!running)return;
+      const p=JSON.parse(ev.data);
+      if(p.phase==='r1'){
+        const label=p.label||'R1 议题与材料';
+        showModule(label,p.body||''); showDash(label,'内容：'+(p.body||''));
+        updateSteps('r1');
+        btnStop.style.display='none';
+      }else if(p.phase==='r2'){
+        round=p.round||round;
+        showModule('R2 自由讨论','谁相关谁说；不相关沉默；可互相回答');
+        showDash('R2 自由讨论','第 '+round+' 轮 · 共识进度：已发言 '+speechCount+' 人次');
+        updateSteps('r2');
+        btnStop.style.display='inline-block'; btnStop.disabled=false; btnStop.textContent='结束讨论';
+      }else if(p.phase==='note'){
+        updateSteps('note');
+        btnStop.style.display='none';
+      }
+    });
+
+    es.addEventListener('intent',ev=>{
+      if(settled||!running)return;
+      const d=JSON.parse(ev.data); round=d.round||round;
+      markPool(d.thinking||[]);
+      clearSeats();
+      (d.thinking||[]).forEach(id=>{ const el=seatEls[id]; if(el) el.classList.add('thinking'); });
+      showDash('R2 自由讨论','第 '+round+' 轮 · 专家正在判断是否发言');
+    });
+
+    es.addEventListener('rescue',ev=>{
+      if(settled||!running)return;
+      const d=JSON.parse(ev.data);
+      markPool(d.thinking||[]);
+      clearSeats();
+      (d.thinking||[]).forEach(id=>{ const el=seatEls[id]; if(el) el.classList.add('thinking'); });
+      showDash('R2 自由讨论','第 '+(d.round||round)+' 轮 · 相关专家沉默，全量召回复核是否有遗漏');
+    });
+
+    es.addEventListener('confirm',ev=>{
+      if(settled||!running)return;
+      const d=JSON.parse(ev.data);
+      markPool(d.thinking||[]);
+      clearSeats();
+      (d.thinking||[]).forEach(id=>{ const el=seatEls[id]; if(el) el.classList.add('thinking'); });
+      showDash('R2 自由讨论','第 '+(d.round||round)+' 轮 · 最终确认：有无异议或遗漏');
+    });
+
+    es.addEventListener('speak',ev=>{
+      if(settled||!running)return;
+      const d=JSON.parse(ev.data); round=d.round||round;
+      clearSeats();
+      (d.ids||[]).forEach(id=>{ const el=seatEls[id]; if(el) el.classList.add('thinking'); });
+      const names=(d.ids||[]).map(id=>EXPERTS[id]?EXPERTS[id].name:'').filter(Boolean).join('、');
+      showDash('R2 自由讨论','第 '+round+' 轮 · '+(names||'专家')+' 正在生成发言');
+    });
+
+    es.addEventListener('message',ev=>{
+      if(settled||!running)return;
+      const m=JSON.parse(ev.data);
+      if(m.phase==='r1'){
+        logRoundNum++;
+        logDivider(m.followup?('第 '+logRoundNum+' 轮 · 补充问题'):('第 '+logRoundNum+' 轮 · 议题'));
+      }else if(m.phase==='r2'){
+        if(m.id){
+          speechCount++;
+          const st=expertStats[m.id]||{spoken:0,inPool:false,verdict:null};
+          st.spoken++; expertStats[m.id]=st;
+        }
+        showDash('R2 自由讨论','第 '+round+' 轮 · 共识进度：已发言 '+speechCount+' 人次');
+      }
+      if(m.speaker==='项目经理') enqueue(()=>pmoSpeak(m.text));
+      else enqueue(()=>expertSpeak(m.id,m.text,m.target||''));
+    });
+
+    es.addEventListener('note',ev=>{
+      if(settled||!running)return;
+      const d=JSON.parse(ev.data);
+      showDash('轮次纪要','本轮纪要已生成：'+((d.note&&d.note.summary)||''));
+      updateSteps('note');
+    });
+
+    es.addEventListener('done',ev=>{
+      if(settled||!running)return;
+      const data=JSON.parse(ev.data);
+      sessionInfo={id:data.session||(sessionInfo&&sessionInfo.id),topic:data.topic||topic};
+      try{ history.replaceState(null,'','?session='+sessionInfo.id); }catch{}
+      syncSummaryState(data.summaries,data.pendingSummaries,data.topic,data.overall);
+      btnStop.style.display='none';
+      if((data.pendingSummaries||[]).length>0){
+        showModule('R4 项目经理整合','本轮讨论结束。点「生成总结」生成影子投票与一页纸（约20-40秒）；也可以继续补充问题。');
+        showDash('R4 项目经理整合','共 '+(data.pendingSummaries||[]).length+' 轮待生成总结');
+        enqueue(()=>pmoSpeak('本轮讨论结束。点「生成总结」生成影子投票和一页纸；也可以继续补充问题，我会基于历史纪要继续。'));
+      }else{
+        showModule('R4 项目经理整合','本轮讨论结束。点「查看总结」；也可以继续补充问题。');
+        showDash('R4 项目经理整合','总结已就绪');
+        enqueue(()=>pmoSpeak('本轮讨论结束，总结已就绪。点「查看总结」；也可以继续补充问题。'));
+      }
+      enqueue(()=>{ if(running){ running=false; btnStart.disabled=false; setStartLabel(); } });
+      settle();
+    });
+
+    es.addEventListener('fail',ev=>{
+      if(settled)return;
+      let msg='未知错误';
+      try{ msg=JSON.parse(ev.data).message||msg; }catch{}
+      settle(new Error(msg));
+    });
+
+    es.onerror=()=>{ if(!settled) settle(new Error('连接中断')); };
+  });
+}
+
+function startSummaryStream(){
+  if(summarizing||!sessionInfo)return;
+  summarizing=true;
+  updateSummaryButton();
+  btnStart.disabled=true;
+  closeSummary();
+  const es=new EventSource('/api/summary/stream?session='+encodeURIComponent(sessionInfo.id));
+  activeSSE=es;
+  let settled=false;
+  const finish=err=>{
+    if(settled)return; settled=true;
+    if(activeSSE===es){ try{es.close();}catch{} activeSSE=null; }
+    summarizing=false;
+    btnStart.disabled=false;
+    updateSummaryButton();
+    if(err) log('系统','总结生成失败：'+err.message,'pmo');
+  };
+  let voteCount=0, currentRound=0;
+  es.addEventListener('summary_start',ev=>{
+    const d=JSON.parse(ev.data);
+    showModule('R3 影子投票','正在补生成 '+d.total+' 轮总结：投票 → 项目经理一页纸');
+    showDash('R3 影子投票','准备投票…');
+    updateSteps('sum');
+  });
+  es.addEventListener('summary_round',ev=>{
+    const d=JSON.parse(ev.data);
+    currentRound=d.roundIndex||0; voteCount=0;
+    showModule('R3 影子投票','第 '+(currentRound+1)+' 轮 · '+(d.question||''));
+    showDash('R3 影子投票','投票进行中… 0/10');
+    updateSteps('sum');
+  });
+  es.addEventListener('vote',ev=>{
+    const d=JSON.parse(ev.data); const v=d.vote; voteCount++;
+    const verdict=voteLabel(v);
+    const badge=document.getElementById('vote-'+v.id);
+    if(badge){ badge.textContent=verdict; badge.classList.add('show'); }
+    const st=expertStats[v.id]||{spoken:0,inPool:false,verdict:null};
+    st.verdict=verdict; expertStats[v.id]=st;
+    log(v.name,'投票：'+verdict+'｜条件：'+((v.conditions||[])[0]||'无'),'');
+    showDash('R3 影子投票','第 '+(currentRound+1)+' 轮 · 投票 '+voteCount+'/10');
+  });
+  es.addEventListener('round_done',ev=>{
+    const d=JSON.parse(ev.data);
+    if(summaryHistory[d.roundIndex]){
+      summaryHistory[d.roundIndex]={title:roundTitle(d.question||'',sessionInfo.topic),votes:d.votes,pmo:d.pmo};
+    }
+    log('项目经理','第 '+(d.roundIndex+1)+' 轮总结完成。','pmo');
+  });
+  es.addEventListener('overall_start',ev=>{
+    showModule('R4 项目经理整合','正在生成终版总览（决策路径 / 合并条件 / 红线 / 下一步）…');
+    showDash('R4 项目经理整合','终版总览生成中…');
+  });
+  es.addEventListener('overall',ev=>{
+    sessionOverall=JSON.parse(ev.data).overall||null;
+  });
+  es.addEventListener('done',ev=>{
+    const d=JSON.parse(ev.data);
+    syncSummaryState(d.summaries,[],sessionInfo.topic,d.overall);
+    finish();
+    showModule('R4 项目经理整合','总结生成完成');
+    showDash('R4 项目经理整合','全部轮次总结 + 终版总览已就绪');
+    updateSteps('sum');
+    renderSummary();
+    summaryPanel.classList.add('show');
+    btnSummary.textContent='收起总结';
+  });
+  es.addEventListener('fail',ev=>{
+    let msg='未知错误';
+    try{ msg=JSON.parse(ev.data).message||msg; }catch{}
+    finish(new Error(msg));
+  });
+  es.onerror=()=>finish(new Error('连接中断'));
+}
+
+async function playResult(data){
+  const {transcript,votes,pmo}=data;
+  showDash('R1 议题','议题：'+data.topic);
+  showModule('R1 议题与材料',data.topic);
+  updateSteps('r1');
+  logRoundNum++;
+  logDivider('第 '+logRoundNum+' 轮 · 议题');
+  for(const msg of transcript){
+    if(!running)return;
+    if(msg.phase==='r1') showModule('R1 议题与材料',data.topic);
+    if(msg.phase==='r2'){ showModule('R2 自由讨论','谁相关谁说；不相关沉默；可互相回答'); showDash('R2 自由讨论','共识进度：已发言 '+transcript.filter(m=>m.id).length+' 人次'); updateSteps('r2'); }
+    if(msg.speaker==='项目经理'){ await pmoSpeak(msg.text); }
+    else { await expertSpeak(msg.id,msg.text); }
+  }
+  showModule('R3 影子投票','每位专家给出最终 verdict + 条件 + 红线');
+  showDash('R3 影子投票','投票进行中…');
+  updateSteps('sum');
+  for(const v of votes){
+    if(!running)return;
+    const verdict=voteLabel(v);
+    const badge=document.getElementById('vote-'+v.id);
+    if(badge){ badge.textContent=verdict; badge.classList.add('show'); }
+    log(v.name,'投票：'+verdict+'｜条件：'+((v.conditions||[])[0]||'无'),'');
+    await sleep(500);
+  }
+  summaryHistory.push({title:'议题：'+data.topic,votes,pmo});
+  pendingSummaries=[];
+  updateSummaryButton();
+  await pmoSpeak('本轮讨论结束，总结已生成。点「查看总结」查看。');
+  running=false; btnStart.disabled=false; setStartLabel();
+}
+
+async function startDiscussion(){
+  const topic=topicInput.value.trim();
+  if(!topic){ topicInput.placeholder=sessionInfo?'请先输入补充问题':'请先输入一个议题'; topicInput.focus(); return; }
+  if(running||summarizing)return;
+  const wasContinue=Boolean(sessionInfo);
+  running=true; btnStart.disabled=true;
+  closeSummary();
+  if(!wasContinue){ loglist.innerHTML=''; summaryHistory=[]; pendingSummaries=[]; sessionOverall=null; logRoundNum=0; resetExpertStats(); updateSummaryButton(); }
+  log(wasContinue?'补充提问':'发起人',topic,'user');
+  showDash('待机','正在启动…');
+  updateSteps('');
+  const live=await refreshModeChip();
+  if(!running)return;
+  if(live){
+    showModule('R1 议题与材料','SSE 已连接，专家将实时发言。');
+    showDash('待机','流式模式：发言实时推送；可随时点「结束讨论」。');
+    try{
+      await runLiveSSE(topic);
+    }catch(e){
+      if(!running)return;
+      if(wasContinue){
+        log('系统','补充讨论失败：'+e.message+'，请重试或点重置。','pmo');
+        running=false; btnStart.disabled=false; setStartLabel();
+        return;
+      }
+      clearSeats();
+      loglist.innerHTML='';
+      log('发起人',topic,'user');
+      log('系统','live 流式失败：'+e.message+'，转本地仿真。','pmo');
+      await playResult(generateFakeResult(topic));
+    }
+  }else{
+    if(wasContinue){
+      log('系统','当前未连接 live 服务，无法延续会话；请启动 server 后刷新页面重试。','pmo');
+      running=false; btnStart.disabled=false; setStartLabel();
+    }else{
+      await playResult(generateFakeResult(topic));
+    }
+  }
+}
+
+function resetAll(){
+  running=false; summarizing=false;
+  closeActiveSSE();
+  if(sessionInfo){ fetch('/api/session/'+encodeURIComponent(sessionInfo.id),{method:'DELETE'}).catch(()=>{}); }
+  sessionInfo=null; summaryHistory=[]; pendingSummaries=[]; sessionOverall=null; logRoundNum=0;
+  resetExpertStats();
+  closeSummary(); closeExpert();
+  loglist.innerHTML='';
+  clearSeats();
+  SEAT_ORDER.forEach(id=>{const b=document.getElementById('bubble-'+id); if(b)b.classList.remove('show'); const v=document.getElementById('vote-'+id); if(v)v.classList.remove('show');});
+  moduleBox.classList.remove('show');
+  btnStop.style.display='none'; btnStop.disabled=false; btnStop.textContent='结束讨论';
+  showDash('待机','输入议题，点「开始讨论」。AI 影子投票，仅用于准备真人评审会，不构成决策。');
+  updateSteps('');
+  btnStart.disabled=false;
+  setStartLabel();
+  updateSummaryButton();
+  topicInput.value='';
+  try{ history.replaceState(null,'','/'); }catch{}
+}
+
+async function restoreFromUrl(){
+  const sid=new URLSearchParams(location.search).get('session');
+  await refreshModeChip();
+  if(!sid)return;
+  try{
+    const r=await fetch('/api/session/'+encodeURIComponent(sid),{cache:'no-store'});
+    if(!r.ok)return;
+    const s=await r.json();
+    sessionInfo={id:s.id,topic:s.topic};
+    resetExpertStats();
+    loglist.innerHTML='';
+    logRoundNum=0;
+    (s.transcript||[]).forEach(m=>{
+      if(m.phase==='r1'){ logRoundNum++; logDivider(m.followup?('第 '+logRoundNum+' 轮 · 补充问题'):('第 '+logRoundNum+' 轮 · 议题')); }
+      appendLog(m.speaker,m.text,m.speaker==='项目经理'?'pmo':'',m.target||'');
+      if(m.id){ const st=expertStats[m.id]||{spoken:0,inPool:false,verdict:null}; st.spoken++; expertStats[m.id]=st; }
+    });
+    (s.rounds||[]).forEach(rd=>{
+      (rd.votes||[]).forEach(v=>{
+        const b=document.getElementById('vote-'+v.id);
+        if(b){ b.textContent=voteLabel(v); b.classList.add('show'); }
+        const st=expertStats[v.id]||{spoken:0,inPool:false,verdict:null};
+        st.verdict=v.verdict||'conditional'; expertStats[v.id]=st;
+      });
+    });
+    syncSummaryState(s.summaries,s.pendingSummaries,s.topic,s.overall);
+    showModule('R1 议题与材料',s.topic);
+    showDash('待机','已恢复历史会话「'+s.topic+'」（'+ (s.rounds||[]).length +' 轮）。可继续追问，或点「生成总结」。');
+    setStartLabel();
+  }catch(e){
+    console.error('restore session failed:',e);
+  }
+}
+
+restoreFromUrl();
+</script>
+</body>
+</html>
