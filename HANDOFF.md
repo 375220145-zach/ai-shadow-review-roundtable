@@ -179,6 +179,7 @@ R5（总结流末尾）：终版总览（final_conclusion / decision_path / merg
 
 ## 9. 相关背景（面试语境）
 
+- 代码仓库：https://github.com/375220145-zach/ai-shadow-review-roundtable （public；sessions/ 与 API key 不入库）
 - 这是给三一 AI 战规 PMO 总监面的作品，但按真实产品做。
 - 靶子项目：三一无人挖掘机数据采集体系（材料在 `target-dossier.md`）。
 - 方案文档：`/Users/mac/Desktop/AI影子评审圆桌-详细方案.md`（v1.2，含 agent 角色卡/评分卡/交互/验收）。
