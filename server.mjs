@@ -1,10 +1,17 @@
-// AI 影子评审圆桌 · 自由讨论编排服务器 v4（零依赖，Node 18+）
+// AI 影子评审圆桌 · 自由讨论编排服务器 v5（零依赖，Node 18+）
 // 用法：
 //   LLM_API_URL=https://api.deepseek.com/v1/chat/completions \
 //   LLM_API_KEY=sk-xxx \
 //   LLM_MODEL=deepseek-chat \
 //   node server.mjs
 // 然后浏览器打开 http://localhost:8787/
+//
+// v5 在 v4 基础上新增：
+// - 指向式对话：intent 输出 target（内部 id 归一化为姓名），同轮串行发言，后说者可见先说者
+// - 逐条重复拦截：每条发言与「历史 + 同轮前几位」做相似度检测，≥0.65 只跳过撞车的人
+// - 空条件票单列「条件缺失待人工复核」，不计入附条件通过；票数由代码统计
+// - 数字锚定全链路：轮次纪要 / 一页纸 / 分歧 / 终版总览统一检测、重试、替换「待验证」
+// - 手动结束讨论（POST /api/stop）+ 90s LLM 超时与重试
 //
 // v4 在 v3 基础上新增：
 // - PMO 禁发观点/禁编数字；所有 agent 数字带来源（无来源标「估算/待验证」）
@@ -951,7 +958,7 @@ const server = http.createServer(async (req, res) => {
 loadSessions();
 
 server.listen(PORT, () => {
-  console.log(`AI 影子评审圆桌服务器 v4 已启动：http://localhost:${PORT}`);
+  console.log(`AI 影子评审圆桌服务器 v5 已启动：http://localhost:${PORT}`);
   console.log(`LLM live: ${LLM_API_KEY ? 'YES' : 'NO'}`);
   console.log(`Web search: ${SEARCH_API_URL ? 'YES' : 'NO'}`);
   console.log(`已恢复会话数：${sessions.size}`);
